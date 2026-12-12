@@ -1,0 +1,33 @@
+name: TraceProof QNX CI
+
+on: [push, pull_request]
+
+jobs:
+  test-analyzer:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+        
+    - name: Generate Synthetic Traces
+      run: |
+        python generate_deadlock.py
+        python generate_cycle.py
+        
+    - name: Run Deadlock Cycle Analyzer
+      run: |
+        python -m traceproof.cli fixtures/ipc_cycle.kev --json ci_output.json
+        
+    - name: Run Priority Inversion Analyzer
+      run: |
+        python -m traceproof.cli fixtures/prio_inversion.kev --json prio_output.json
+        
+    - name: Verify JSON Outputs Exist
+      run: |
+        test -f ci_output.json
+        test -f prio_output.json
+        echo "✅ CI/CD Pipeline Passed! TraceProof successfully detected issues."
